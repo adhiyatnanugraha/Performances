@@ -1,0 +1,6 @@
+@BergeBulk.API_HostAddress = http://localhost:5206
+
+GET {{BergeBulk.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,48 @@
+trigger:
+- dev
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  AZURE_SERVICE_CONNECTION_NAME: 'vesselperfportal-dev'
+  ACR_LOGIN_SERVER: 'acrvesselperfportaldev-fka7c9a3b5cgcmb2.azurecr.io'
+  APP_NAME: 'vesselperfportal-be-dev'
+  TAG_LATEST: 'latest'
+  TAG_BUILDID: 'build-$(Build.BuildId)'
+  IMAGE_LATEST: '$(ACR_LOGIN_SERVER)/$(APP_NAME):$(TAG_LATEST)'
+  IMAGE_VERSIONED: '$(ACR_LOGIN_SERVER)/$(APP_NAME):$(TAG_BUILDID)'
+
+stages:
+- stage: BuildAndPush
+  displayName: Build and Push Docker Image
+  variables: 
+    - group: 'vesselperfportal-be-dev'
+  jobs:
+    - job: BuildPush
+      steps:
+        - task: AzureCLI@2
+          displayName: Login to ACR via Managed Identity
+          inputs:
+            azureSubscription: '$(AZURE_SERVICE_CONNECTION_NAME)'
+            scriptType: bash
+            scriptLocation: inlineScript
+            inlineScript: |
+              az acr login --name $(ACR_LOGIN_SERVER)
+        - script: |
+            echo $(env) > src/BergeBulk.API/appsettings.Development.json
+          displayName: Writes env secrets to appsettings.json 
+
+        - script: |
+            dir src\BergeBulk.API
+          displayName: Check env secrets file size
+
+        - script: |
+            docker build -t $(IMAGE_LATEST) -f src/Dockerfile.windows.dev src/
+            docker tag $(IMAGE_LATEST) $(IMAGE_VERSIONED)
+          displayName: Build Docker Image and Tag It
+  
+        - script: |
+            docker push $(IMAGE_LATEST)
+            docker push $(IMAGE_VERSIONED)
+          displayName: Push Docker Image to ACR

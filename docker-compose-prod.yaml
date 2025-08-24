@@ -1,0 +1,10 @@
+version: '3.5'
+services:
+  backend:
+    image: vesselperfportal-be-prod:latest
+    container_name: "vesselperfportal-be-prod"
+    ports:
+      - "80:8081"
+    labels:
+      app: "vesselperfportal-be-prod"
+    restart: "always"
